@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description"
+        content="Interactive visualization dashboard showing the impact of COVID-19 immunization on countries worldwide with yearly analysis and insights.">
+    <title>COVID-19 Immunization Impact Dashboard</title>
+    <link rel="icon" href="data:,">
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;600;700;800&display=swap"
+        rel="stylesheet">
+
+    <!-- Font Awesome (for icons) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+
+    <!-- Styles -->
+    <link rel="stylesheet" href="styles.css">
+
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+    <!-- Geospatial Chart Dependencies -->
+    <script src="https://unpkg.com/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
+    <script src="https://unpkg.com/chartjs-chart-geo@4.3.1/build/index.umd.min.js"></script>
+</head>
+
+<body>
+    <!-- Loading Overlay -->
+    <div id="loading-overlay" class="loading-overlay">
+        <div class="loading-content">
+            <div class="spinner"></div>
+            <h2>Loading COVID-19 Data...</h2>
+            <p id="loading-status">Initializing</p>
+        </div>
+    </div>
+
+    <!-- Main Container -->
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <div class="header-content">
+                <div class="logo-section">
+                    <div class="logo-icon">
+                        <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M12 2L2 7L12 12L22 7L12 2Z" stroke="currentColor" stroke-width="2"
+                                stroke-linecap="round" stroke-linejoin="round" />
+                            <path d="M2 17L12 22L22 17" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                                stroke-linejoin="round" />
+                            <path d="M2 12L12 17L22 12" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                                stroke-linejoin="round" />
+                        </svg>
+                    </div>
+                    <div>
+                        <h1 class="title">COVID-19 Immunization Impact</h1>
+                        <p class="subtitle">Global Analysis Dashboard <span class="version-badge">v2.9</span></p>
+                    </div>
+                </div>
+                <div class="header-stats">
+                    <div class="stat-badge">
+                        <span class="stat-label">COUNTRIES</span>
+                        <span class="stat-value" id="total-countries">0</span>
+                    </div>
+                    <div class="stat-badge">
+                        <span class="stat-label">DATA POINTS</span>
+                        <span class="stat-value" id="total-data-points">0</span>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+
+
+        <!-- Global Filters Container -->
+        <div class="global-filters">
+            <section class="card filters-card">
+                <div class="card-header">
+                    <div class="header-main">
+                        <div class="icon-circle">
+                            <i class="fas fa-filter"></i>
+                        </div>
+                        <h2>Global Dashboard Controls</h2>
+                    </div>
+                </div>
+
+                <div class="filters-grid">
+                    <div class="filter-group">
+                        <label for="country-select">Select Countries</label>
+                        <select id="country-select" multiple>
+                            <!-- Populated via JS -->
+                        </select>
+                        <p class="filter-help">Hold Ctrl/Cmd to select multiple</p>
+                    </div>
+
+                    <div class="filter-group">
+                        <label>Year Range: <span id="year-range-display">2020 - 2024</span></label>
+                        <div class="range-slider-container">
+                            <input type="range" id="year-start" min="2020" max="2024" step="1" value="2020">
+                            <input type="range" id="year-end" min="2020" max="2024" step="1" value="2024">
+                        </div>
+                    </div>
+
+                    <div class="filter-group">
+                        <label>Display Mode</label>
+                        <div class="toggle-group">
+                            <button id="mode-absolute" class="toggle-btn active" data-mode="absolute">Absolute
+                                Values</button>
+                            <button id="mode-per-capita" class="toggle-btn" data-mode="per-capita">Per Capita</button>
+                        </div>
+                    </div>
+
+                    <div class="filter-group actions-group">
+                        <button id="reset-filters" class="btn-secondary">
+                            <i class="fas fa-undo"></i> Reset All Filters
+                        </button>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <main class="dashboard-content">
+            <div class="dashboard-grid">
+                <section class="card chart-card chart-card-wide" data-chart="vaccination-timeline">
+                    <div class="card-header">
+                        <div class="header-main">
+                            <i class="fas fa-chart-line"></i>
+                            <h2>Vaccination Progress Timeline</h2>
+                        </div>
+                        <button class="fullscreen-btn" data-chart-target="vaccination-timeline" title="Fullscreen">
+                            <i class="fas fa-expand"></i>
+                        </button>
+                    </div>
+                    <p class="card-description">Cumulative vaccination coverage over time (2020-2024)</p>
+                    <div class="chart-container" style="min-height: 400px;">
+                        <canvas id="vaccination-timeline-chart"></canvas>
+                    </div>
+                </section>
+
+                <!-- Row 2: Correlation & Health Outcomes -->
+                <div class="chart-row dual-chart">
+                    <section class="card chart-card" data-chart="deaths">
+                        <div class="card-header">
+                            <div class="header-main">
+                                <i class="fas fa-wave-square"></i>
+                                <h2>Excess Deaths vs Vaccination Rates</h2>
+                            </div>
+                            <button class="fullscreen-btn" data-chart-target="deaths" title="Fullscreen">
+                                <i class="fas fa-expand"></i>
+                            </button>
+                        </div>
+                        <p class="card-description">Correlation between immunization and excess mortality (Scatter Plot)
+                        </p>
+                        <div class="chart-container" style="min-height: 400px;">
+                            <canvas id="deaths-chart"></canvas>
+                        </div>
+                    </section>
+
+                    <section class="card chart-card" data-chart="health-outcomes">
+                        <div class="card-header">
+                            <div class="header-main">
+                                <i class="fas fa-hospital-alt"></i>
+                                <h2>Respiratory Infection Death Trends</h2>
+                            </div>
+                            <button class="fullscreen-btn" data-chart-target="health-outcomes" title="Fullscreen">
+                                <i class="fas fa-expand"></i>
+                            </button>
+                        </div>
+                        <p class="card-description">Year-by-year breakdown of respiratory deaths in Australia</p>
+                        <div class="chart-container" style="min-height: 400px;">
+                            <canvas id="health-outcomes-chart"></canvas>
+                        </div>
+                    </section>
+                </div>
+
+                <!-- Row 3: Demographics & Comparison -->
+                <div class="chart-row dual-chart">
+                    <section class="card chart-card" data-chart="age-group">
+                        <div class="card-header">
+                            <div class="header-main">
+                                <i class="fas fa-chart-pie"></i>
+                                <h2>Age Distribution of Cases</h2>
+                            </div>
+                            <button class="fullscreen-btn" data-chart-target="age-group" title="Fullscreen">
+                                <i class="fas fa-expand"></i>
+                            </button>
+                        </div>
+                        <p class="card-description">Distribution of confirmed cases across different age groups</p>
+                        <div class="chart-container" style="min-height: 400px;">
+                            <canvas id="age-group-chart"></canvas>
+                        </div>
+                    </section>
+
+                    <section class="card chart-card" data-chart="comparison">
+                        <div class="card-header">
+                            <div class="header-main">
+                                <i class="fas fa-th"></i>
+                                <h2>Country Performance Matrix</h2>
+                            </div>
+                            <button class="fullscreen-btn" data-chart-target="comparison" title="Fullscreen">
+                                <i class="fas fa-expand"></i>
+                            </button>
+                        </div>
+                        <p class="card-description">Comparative analysis across key metrics</p>
+                        <div class="chart-container" style="min-height: 400px;">
+                            <canvas id="country-comparison-chart"></canvas>
+                        </div>
+                    </section>
+                </div>
+
+                <!-- Insights Row -->
+                <div class="chart-row single-chart">
+                    <section class="card chart-card insights-card full-width">
+                        <div class="card-header">
+                            <div class="header-main">
+                                <i class="fas fa-lightbulb"></i>
+                                <h2>Global Trends & Insights</h2>
+                            </div>
+                        </div>
+                        <div id="insights-content" class="insights-grid">
+                            <div class="insight-item">
+                                <div class="insight-icon"><i class="fas fa-spinner fa-spin"></i></div>
+                                <h4>Analyzing data...</h4>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+            </div>
+        </main>
+
+        <footer class="footer">
+            <div class="footer-content">
+                <p>Data Sources: Our World in Data, Department of Health | Dashboard v2.7.1</p>
+                <p class="last-update">Last update: <span id="last-update">2024</span></p>
+            </div>
+        </footer>
+    </div>
+
+    <script src="app.js?v=3.4"></script>
+</body>
+
+</html>
